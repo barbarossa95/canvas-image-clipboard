@@ -55,8 +55,7 @@ function getBinarySignature(binary: ArrayBuffer | Buffer): string {
 }
 
 function getElectronClipboard(): ElectronClipboardApi {
-  // Obsidian Desktop currently exposes Electron to community plugins.
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- Desktop community plugins access Electron through CommonJS require.
   return require("electron") as ElectronClipboardApi;
 }
 

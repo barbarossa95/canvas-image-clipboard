@@ -1,7 +1,7 @@
 {
   "name": "canvas-image-clipboard",
-  "version": "0.1.0",
-  "description": "Copy a selected image node in Obsidian Canvas directly to the system clipboard.",
+  "version": "0.1.1",
+  "description": "Copy a selected Canvas image node directly to the system clipboard with a keyboard shortcut.",
   "main": "main.js",
   "scripts": {
     "dev": "node esbuild.config.mjs",
