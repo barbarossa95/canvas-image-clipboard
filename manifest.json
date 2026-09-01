@@ -1,0 +1,9 @@
+{
+  "id": "canvas-image-clipboard",
+  "name": "Canvas Image Clipboard",
+  "version": "0.1.0",
+  "minAppVersion": "1.1.0",
+  "description": "Copy a selected image node in Obsidian Canvas directly to the system clipboard with a keyboard shortcut.",
+  "author": "OldKing Studio",
+  "isDesktopOnly": true
+}

@@ -1,0 +1,35 @@
+{
+  "name": "canvas-image-clipboard",
+  "version": "0.1.0",
+  "description": "Copy a selected image node in Obsidian Canvas directly to the system clipboard.",
+  "main": "main.js",
+  "scripts": {
+    "dev": "node esbuild.config.mjs",
+    "build": "tsc --noEmit --skipLibCheck && node esbuild.config.mjs production",
+    "test": "vitest run",
+    "check": "npm run test && npm run build"
+  },
+  "keywords": [
+    "obsidian",
+    "canvas",
+    "clipboard",
+    "image"
+  ],
+  "author": "OldKing Studio",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Tunied/canvas-image-clipboard.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Tunied/canvas-image-clipboard/issues"
+  },
+  "homepage": "https://github.com/Tunied/canvas-image-clipboard#readme",
+  "devDependencies": {
+    "@types/node": "^22.15.17",
+    "esbuild": "^0.25.5",
+    "obsidian": "^1.13.1",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.18"
+  }
+}
