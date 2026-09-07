@@ -24,6 +24,8 @@ vi.mock("obsidian", () => ({
 }));
 
 import {
+  getCanvasFileKind,
+  getSelectedCanvasFileContext,
   getSelectedCanvasImageContext,
   getSelectedCanvasImageFile,
   isSupportedImageExtension,
@@ -94,6 +96,32 @@ describe("getSelectedCanvasImageFile", () => {
   ])("returns null for %s", (_label, options) => {
     expect(getSelectedCanvasImageFile(createApp(options as never) as never)).toBeNull();
   });
+});
+
+describe("getSelectedCanvasFileContext", () => {
+  it("returns a selected Markdown file and preserves Canvas selection data", () => {
+    const file = new MockTFile("md");
+    const app = createApp({ selection: [node({ type: "file", file: "Notes/test.md" })], file });
+    const selectionData = { nodes: [{ type: "file", file: "Notes/test.md" }], edges: [] };
+    (app.workspace.getActiveViewOfType() as never as { canvas: { getSelectionData(): unknown } }).canvas.getSelectionData = () => selectionData;
+
+    expect(getSelectedCanvasFileContext(app as never)).toEqual({ file, selectionData: JSON.stringify(selectionData) });
+  });
+
+  it("returns a selected image file without filtering it out", () => {
+    const file = new MockTFile("png");
+    const app = createApp({ selection: [node({ type: "file", file: "Images/test.png" })], file });
+    (app.workspace.getActiveViewOfType() as never as { canvas: { getSelectionData(): unknown } }).canvas.getSelectionData = () => ({ nodes: [], edges: [] });
+
+    expect(getSelectedCanvasFileContext(app as never)?.file).toBe(file);
+  });
+});
+
+describe("getCanvasFileKind", () => {
+  it.each([["png", "image"], ["jpg", "image"], ["jpeg", "image"], ["webp", "image"], ["PNG", "image"], ["md", "file"], ["TXT", "file"]])(
+    "classifies %s as %s",
+    (extension, kind) => expect(getCanvasFileKind(new MockTFile(extension) as never)).toBe(kind)
+  );
 });
 
 describe("pasteCanvasSelectionData", () => {

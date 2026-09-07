@@ -17,11 +17,11 @@ export class CanvasImageClipboardSettingTab extends PluginSettingTab {
 
     const defaultShortcut = formatHotkey(DEFAULT_COPY_HOTKEY, Platform.isMacOS);
     this.containerEl.createEl("p", {
-      text: `Canvas Image Clipboard works in the background with your usual copy shortcut. By default, select an image in Canvas and press ${defaultShortcut}. Pasting inside Canvas keeps Obsidian's normal node-copy behavior, while pasting outside Obsidian provides the actual image. If the default shortcut conflicts with another command or does not work as expected, set a different shortcut below.`
+      text: `Canvas Image Clipboard works in the background with your usual copy shortcut. By default, select an image or file in Canvas and press ${defaultShortcut}. Images paste as actual image data in external apps, while regular files paste as actual files in Finder and other apps that accept file attachments. Pasting inside Canvas keeps Obsidian's normal node-copy behavior. If the default shortcut conflicts with another command or does not work as expected, set a different shortcut below.`
     });
 
     const shortcutSetting = new Setting(this.containerEl)
-      .setName("Copy image shortcut")
+      .setName("Copy Canvas file shortcut")
       .setDesc("Click the field, then press the key combination you want to use. Changes take effect immediately.");
 
     shortcutSetting.addText((text) => {
@@ -29,7 +29,7 @@ export class CanvasImageClipboardSettingTab extends PluginSettingTab {
         .setValue(formatHotkey(this.owner.settings.copyHotkey, Platform.isMacOS))
         .setPlaceholder("Press a shortcut");
       text.inputEl.readOnly = true;
-      text.inputEl.setAttr("aria-label", "Copy image shortcut");
+      text.inputEl.setAttr("aria-label", "Copy Canvas file shortcut");
 
       text.inputEl.addEventListener("keydown", (event) => {
         event.preventDefault();

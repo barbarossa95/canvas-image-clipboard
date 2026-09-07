@@ -1,16 +1,24 @@
 import { Notice, Plugin, type Hotkey, type KeymapEventHandler } from "obsidian";
 import {
-  getSelectedCanvasImageContext,
+  getCanvasFileKind,
+  getSelectedCanvasFileContext,
   installCanvasPasteInterceptor,
   pasteCanvasSelectionData,
-  type SelectedCanvasImageContext
+  type CanvasFileKind,
+  type SelectedCanvasFileContext
 } from "./canvas";
-import { copyImageFileToClipboard, isCurrentClipboardImage } from "./clipboard";
+import {
+  copyImageFileToClipboard,
+  copyRegularFileToClipboard,
+  isCurrentClipboardFile,
+  isCurrentClipboardImage
+} from "./clipboard";
 import { DEFAULT_COPY_HOTKEY, cloneHotkey, normalizeStoredHotkey } from "./hotkey";
 import { CanvasImageClipboardSettingTab } from "./settings";
 
-interface CopiedCanvasImage {
-  clipboardImageSignature: string;
+interface CopiedCanvasFile {
+  kind: CanvasFileKind;
+  clipboardSignature: string;
   selectionData: string;
 }
 
@@ -23,7 +31,7 @@ export default class CanvasImageClipboardPlugin extends Plugin {
     copyHotkey: cloneHotkey(DEFAULT_COPY_HOTKEY)
   };
 
-  private copiedCanvasImage: CopiedCanvasImage | null = null;
+  private copiedCanvasFile: CopiedCanvasFile | null = null;
   private copyHotkeyHandler: KeymapEventHandler | null = null;
   private restoreCanvasPasteInterceptor: (() => void) | null = null;
 
@@ -33,15 +41,15 @@ export default class CanvasImageClipboardPlugin extends Plugin {
 
     this.addCommand({
       id: "copy-selected-canvas-image-to-clipboard",
-      name: "Copy selected Canvas image to clipboard",
+      name: "Copy selected Canvas file to clipboard",
       checkCallback: (checking) => {
-        const context = getSelectedCanvasImageContext(this.app);
+        const context = getSelectedCanvasFileContext(this.app);
         if (!context) {
           return false;
         }
 
         if (!checking) {
-          void this.copyImage(context);
+          void this.copyFile(context);
         }
         return true;
       }
@@ -66,12 +74,12 @@ export default class CanvasImageClipboardPlugin extends Plugin {
     this.unregisterCopyHotkey();
     const { modifiers, key } = this.settings.copyHotkey;
     this.copyHotkeyHandler = this.app.scope.register(modifiers, key, () => {
-      const context = getSelectedCanvasImageContext(this.app);
+      const context = getSelectedCanvasFileContext(this.app);
       if (!context) {
         return;
       }
 
-      void this.copyImage(context);
+      void this.copyFile(context);
       return false;
     });
   }
@@ -85,37 +93,41 @@ export default class CanvasImageClipboardPlugin extends Plugin {
     this.copyHotkeyHandler = null;
   }
 
-  private async copyImage(context: SelectedCanvasImageContext): Promise<void> {
+  private async copyFile(context: SelectedCanvasFileContext): Promise<void> {
     this.restoreCanvasPasteInterceptor?.();
     this.restoreCanvasPasteInterceptor = null;
-    this.copiedCanvasImage = null;
+    this.copiedCanvasFile = null;
+    const kind = getCanvasFileKind(context.file);
     try {
-      const clipboardImageSignature = await copyImageFileToClipboard(this.app.vault, context.file);
-      if (clipboardImageSignature) {
-        this.copiedCanvasImage = {
-          clipboardImageSignature,
+      const clipboardSignature = kind === "image"
+        ? await copyImageFileToClipboard(this.app.vault, context.file)
+        : await copyRegularFileToClipboard(this.app.vault, context.file);
+      if (clipboardSignature) {
+        this.copiedCanvasFile = {
+          kind,
+          clipboardSignature,
           selectionData: context.selectionData
         };
-        this.restoreCanvasPasteInterceptor = installCanvasPasteInterceptor(
-          this.app,
-          (event) => this.handleCanvasPaste(event)
-        );
+        this.restoreCanvasPasteInterceptor = installCanvasPasteInterceptor(this.app, (event) => this.handleCanvasPaste(event));
       }
-      new Notice("Image copied to clipboard", 1600);
+      new Notice(kind === "image" ? "Image copied to clipboard" : "File copied to clipboard", 1600);
     } catch (error) {
-      console.error("[Canvas Image Clipboard] Failed to copy image.", error);
-      new Notice("Failed to copy image", 3000);
+      console.error(`[Canvas Image Clipboard] Failed to copy ${kind}.`, error);
+      new Notice(kind === "image" ? "Failed to copy image" : "Failed to copy file", 3000);
     }
   }
 
   private handleCanvasPaste(event: ClipboardEvent): boolean {
-    const copied = this.copiedCanvasImage;
+    const copied = this.copiedCanvasFile;
     if (!copied) {
       return false;
     }
 
-    if (!isCurrentClipboardImage(copied.clipboardImageSignature)) {
-      this.copiedCanvasImage = null;
+    const clipboardMatches = copied.kind === "image"
+      ? isCurrentClipboardImage(copied.clipboardSignature)
+      : isCurrentClipboardFile(copied.clipboardSignature);
+    if (!clipboardMatches) {
+      this.copiedCanvasFile = null;
       this.restoreCanvasPasteInterceptor?.();
       this.restoreCanvasPasteInterceptor = null;
       return false;
@@ -130,7 +142,7 @@ export default class CanvasImageClipboardPlugin extends Plugin {
       event.stopImmediatePropagation();
       return true;
     } catch (error) {
-      console.error("[Canvas Image Clipboard] Failed to paste the Canvas image reference.", error);
+      console.error("[Canvas Image Clipboard] Failed to paste the Canvas file reference.", error);
       return false;
     }
   }

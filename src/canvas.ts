@@ -42,10 +42,20 @@ interface InternalCanvasView extends ItemView {
   canvas?: InternalCanvas;
 }
 
-export interface SelectedCanvasImageContext {
+export type CanvasFileKind = "image" | "file";
+
+export interface SelectedCanvasFileContext {
   file: TFile;
   selectionData: string;
 }
+
+/** 图片仍然使用图片数据复制，其他 Vault 文件使用真实文件引用复制。 */
+export function getCanvasFileKind(file: TFile): CanvasFileKind {
+  return isSupportedImageExtension(file.extension) ? "image" : "file";
+}
+
+/** 兼容旧调用方的图片上下文类型别名。 */
+export type SelectedCanvasImageContext = SelectedCanvasFileContext;
 
 export function isSupportedImageExtension(extension: string): boolean {
   return SUPPORTED_IMAGE_EXTENSIONS.has(extension.toLowerCase());
@@ -64,9 +74,9 @@ function getActiveCanvas(app: App): InternalCanvas | null {
   return view.canvas ?? null;
 }
 
-export function getSelectedCanvasImageContext(app: App): SelectedCanvasImageContext | null {
+export function getSelectedCanvasFileContext(app: App): SelectedCanvasFileContext | null {
   const canvas = getActiveCanvas(app);
-  const file = getSelectedImageFileFromCanvas(app, canvas);
+  const file = getSelectedFileFromCanvas(app, canvas);
   if (!canvas || !file) {
     return null;
   }
@@ -82,7 +92,7 @@ export function getSelectedCanvasImageContext(app: App): SelectedCanvasImageCont
   };
 }
 
-function getSelectedImageFileFromCanvas(app: App, canvas: InternalCanvas | null): TFile | null {
+function getSelectedFileFromCanvas(app: App, canvas: InternalCanvas | null): TFile | null {
   const selection = canvas?.selection;
   if (!selection || selection.size !== 1) {
     return null;
@@ -95,15 +105,21 @@ function getSelectedImageFileFromCanvas(app: App, canvas: InternalCanvas | null)
   }
 
   const abstractFile = app.vault.getAbstractFileByPath(normalizePath(data.file));
-  if (!(abstractFile instanceof TFile) || !isSupportedImageExtension(abstractFile.extension)) {
+  if (!(abstractFile instanceof TFile)) {
     return null;
   }
 
   return abstractFile;
 }
 
+export function getSelectedCanvasImageContext(app: App): SelectedCanvasImageContext | null {
+  const context = getSelectedCanvasFileContext(app);
+  return context && getCanvasFileKind(context.file) === "image" ? context : null;
+}
+
 export function getSelectedCanvasImageFile(app: App): TFile | null {
-  return getSelectedImageFileFromCanvas(app, getActiveCanvas(app));
+  const file = getSelectedFileFromCanvas(app, getActiveCanvas(app));
+  return file && getCanvasFileKind(file) === "image" ? file : null;
 }
 
 /**
