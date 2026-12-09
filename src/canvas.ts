@@ -9,6 +9,7 @@ interface CanvasNodeData {
 
 interface CanvasElement {
   getData?: () => CanvasNodeData;
+  isEditing: boolean;
 }
 
 interface CanvasPoint {
@@ -92,13 +93,19 @@ export function getSelectedCanvasFileContext(app: App): SelectedCanvasFileContex
   };
 }
 
-function getSelectedFileFromCanvas(app: App, canvas: InternalCanvas | null): TFile | null {
+export function getSelectedFileFromCanvas(app: App, canvas: InternalCanvas | null): TFile | null {
   const selection = canvas?.selection;
   if (!selection || selection.size !== 1) {
     return null;
   }
 
   const element = selection.values().next().value as CanvasElement | undefined;
+  const isEditing = element?.isEditing;
+
+  if (isEditing) {
+    return null;
+  }
+  
   const data = element?.getData?.();
   if (data?.type !== "file" || typeof data.file !== "string") {
     return null;

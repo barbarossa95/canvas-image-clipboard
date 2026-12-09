@@ -30,7 +30,8 @@ import {
   getSelectedCanvasImageFile,
   isSupportedImageExtension,
   installCanvasPasteInterceptor,
-  pasteCanvasSelectionData
+  pasteCanvasSelectionData,
+  getSelectedFileFromCanvas
 } from "../src/canvas";
 
 function createApp(options: {
@@ -54,8 +55,8 @@ function createApp(options: {
   };
 }
 
-function node(data: unknown) {
-  return { getData: () => data };
+function node(data: unknown, isEditing: boolean = false) {
+  return { getData: () => data, isEditing };
 }
 
 describe("getSelectedCanvasImageFile", () => {
@@ -217,3 +218,42 @@ describe("installCanvasPasteInterceptor", () => {
     expect(originalHandlePaste).toHaveBeenCalledWith(event);
   });
 });
+
+describe("getSelectedFileFromCanvas", () => {
+    it("returns null when selection is undefined", () => {
+      const canvas = {} as never;
+      expect(getSelectedFileFromCanvas(createApp({}) as never, canvas)).toBeNull();
+    });
+
+    it("returns null when selection is in editing mode", () => {
+      const canvas = {} as never;
+      const file = new MockTFile("md");
+      
+      expect(getSelectedFileFromCanvas(createApp({ selection: [node({ type: "file", file: "note.md"}, true)], file}) as never, canvas)).toBeNull();
+    });
+
+    it("returns md file when selection is not in editing mode", () => {
+      const file = new MockTFile("md");
+      const selection = new Set([node({ type: "file", file: "note.md"}, false)]);
+      const canvas = {
+        selection
+      } as never;
+      
+      const app = createApp({ selection: [node({ type: "file", file: "note.md"}, false)], file}) as never
+
+      expect(getSelectedFileFromCanvas(app, canvas)).toBe(file);
+    });
+
+    it("returns image file when selection is not in editing mode", () => {
+      const file = new MockTFile("png");
+      const selection = new Set([node({ type: "file", file: "Images/test.png" }, false)]);
+      const canvas = {
+        selection
+      } as never;
+      
+      const app = createApp({ selection: [node({ type: "file", file: "Images/test.png" }, false)], file}) as never
+
+      expect(getSelectedFileFromCanvas(app, canvas)).toBe(file);
+    });
+})
+
